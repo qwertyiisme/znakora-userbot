@@ -77,8 +77,8 @@ def _persistence_supported():
         return False
 
 
-def _login(bot, email, password, name, scopes, chat_ids):
-    persist = _persistence_supported()
+def _login(bot, email, password, name, scopes, chat_ids, persist=True):
+    persist = bool(persist) and _persistence_supported()
     if not persist:
         print(f"[nyra] сохранение сессий недоступно, вхожу разово ({name})")
     try:
@@ -118,8 +118,12 @@ def main():
         try:
             if not chat_ids_current:
                 print("Первый запуск: поиск чатов (нужен код запуска).")
+                # Discovery-сессия нужна только для списка чатов. Не сохраняем её,
+                # иначе она остаётся активной и блокирует основной вход
+                # (SESSION_ALREADY_ACTIVE).
                 with Client() as bot:
-                    _login(bot, email, password, "nyra-discovery", scopes=["chats.list"], chat_ids=[])
+                    _login(bot, email, password, "nyra-discovery",
+                           scopes=["chats.list"], chat_ids=[], persist=False)
                     discover_ids(bot)
                 chat_ids_current = load_ids()
 
